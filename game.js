@@ -9,14 +9,21 @@ const answers = [
     'Very doubtful.'
 ];
 
+// Whole replies only, so "no" inside a longer sentence is never taken as an answer.
+const YES = new RegExp('^(yes|yeah|yep|yup|sure|sure thing|ok|okay|again|try again|go again|do it again|' +
+    'one more|one more time|once more|another|another one)$');
+const NO = new RegExp('^(no|no thanks|no thank you|nope|nah|stop|not now|enough|thats enough|that is enough|' +
+    'im done|all done|im all done|goodbye|bye|quit)$');
+
 function chooseAnswer(random) {
     return answers[Math.floor(random() * answers.length)];
 }
 
 function replayChoice(text) {
-    const phrase = text.toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/ +/g, ' ');
-    if (/^(yes( please)?|yeah|yep|sure|try again)$/.test(phrase)) return 'yes';
-    if (/^(no( thanks| thank you)?|nope|nah|stop)$/.test(phrase)) return 'no';
+    const phrase = text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z]+/g, ' ').trim()
+        .replace(/^jibo /, '').replace(/ (please|jibo)$/, '');
+    if (YES.test(phrase)) return 'yes';
+    if (NO.test(phrase)) return 'no';
     return null;
 }
 
