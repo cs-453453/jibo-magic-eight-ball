@@ -4,5 +4,23 @@
    "supported": "3.2.0",
    "type": "skill",
    "permissions": ["microphone"],
+   "phrases": [
+     "magic eight ball",
+     "magic 8 ball",
+     "magic eightball",
+     "open magic eight ball",
+     "open the magic eight ball",
+     "start magic eight ball",
+     "play magic eight ball",
+     "let's play magic eight ball",
+     "ask the magic eight ball",
+     "ask the magic 8 ball",
+     "ask the magic eight ball a question",
+     "i have a question for the magic eight ball",
+     "shake the magic eight ball",
+     "consult the magic eight ball",
+     "let me ask the magic eight ball",
+     "can i ask the magic eight ball a question"
+   ],
    "buttonColor": "#7985FF #373990"
  }

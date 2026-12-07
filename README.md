@@ -2,6 +2,8 @@
 
 Ask Jibo a yes-or-no question. He shakes, displays one of 20 answers, and gives you four seconds to read it before asking if you want to try again. Say **Yes** or **No**, or tap either button. Swipe down to leave at any time.
 
+To open it by voice, say “Hey Jibo, magic eight ball”, “Hey Jibo, ask the magic eight ball” or “Hey Jibo, play magic eight ball”.
+
 ## Install on BEam
 
 Requires 5x1 / BEam 3.2.0 or later and working speech recognition. In **BEacon → Store → ⋯ → Upload Skill ZIP**, select the packaged ZIP, then open **Magic Eight Ball** from Jibo’s menu.
