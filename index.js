@@ -9,6 +9,13 @@ const SHAKE = "<es name='Nope_01' layers='Body'/>";
 const ANSWER_DELAY = 4000;
 const LISTEN_SECONDS = 12;
 
+// The recognised text, or '' when Jibo heard nothing usable (garbage and timeouts have another annotation).
+function transcriptOf(result) {
+    const asr = result.result && result.result.asr;
+    const usable = asr && (!asr.annotation || asr.annotation === 'FAST_EOS') && typeof asr.text === 'string';
+    return usable ? asr.text.trim() : '';
+}
+
 class EightBall extends BeSkill {
     open() {
         if (this.session) return;
@@ -111,11 +118,7 @@ class EightBall extends BeSkill {
                 turn.promise.catch(() => {});
                 return '';
             }
-            return turn.promise.then(result => {
-                const asr = result.result && result.result.asr;
-                return asr && (!asr.annotation || asr.annotation === 'FAST_EOS') &&
-                    typeof asr.text === 'string' ? asr.text.trim() : '';
-            });
+            return turn.promise.then(result => transcriptOf(result));
         }).catch(error => {
             if (isListening()) this.log.warn('Magic Eight Ball listening failed', error);
             return '';
