@@ -1,6 +1,6 @@
 {
   "name": "@be/eightball",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "Ask Jibo's Magic Eight Ball a yes-or-no question.",
   "main": "index.js",
   "config": { "standalone": true },
