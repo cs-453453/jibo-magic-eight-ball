@@ -5,7 +5,7 @@ const jibo = require('jibo');
 const BeSkill = require('@be/be-framework').BeSkill;
 const game = require('./game');
 
-const SHAKE = "<es name='Nope_01' layers='Body'/>";
+const WIGGLE = "<es name='shift_10' layers='Body'/>";
 const ANSWER_DELAY = 4000;
 const LISTEN_SECONDS = 12;
 
@@ -66,7 +66,7 @@ class EightBall extends BeSkill {
                 }
                 session.phase = 'shaking';
                 this.render(session, '8', 'Shaking…', false);
-                return jibo.embodied.speech.speak(SHAKE, {}).then(() => {
+                return jibo.embodied.speech.speak(WIGGLE, {}).then(() => {
                     if (this.session !== session || session.phase !== 'shaking') return;
                     session.phase = 'answer';
                     session.answer = game.chooseAnswer(Math.random);

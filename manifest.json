@@ -1,6 +1,6 @@
  {
    "name": "Magic Eight Ball",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "supported": "3.2.0",
    "type": "skill",
    "permissions": ["microphone"],
