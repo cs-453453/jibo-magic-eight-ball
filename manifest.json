@@ -10,7 +10,6 @@
      "magic eightball",
      "open magic eight ball",
      "open the magic eight ball",
-     "start magic eight ball",
      "play magic eight ball",
      "let's play magic eight ball",
      "ask the magic eight ball",
@@ -22,5 +21,11 @@
      "let me ask the magic eight ball",
      "can i ask the magic eight ball a question"
    ],
+  "settings": [
+    { "id": "animation", "type": "boolean", "label": "Animated answer screen", "default": true,
+      "description": "The answer floats up as a glowing triangle. Off shows the plain text screen." },
+    { "id": "story", "type": "boolean", "label": "Story version", "default": false,
+      "description": "Needs the animated screen on. The eight ball shakes along with Jibo, turns over and the answer pops out of its window. Off: the answer rises out of dark blue." }
+  ],
    "buttonColor": "#7985FF #373990"
  }
