@@ -27,5 +27,5 @@
     { "id": "story", "type": "boolean", "label": "Story version", "default": false,
       "description": "Needs the animated screen on. The eight ball shakes along with Jibo, turns over and the answer pops out of its window. Off: the answer rises out of dark blue." }
   ],
-   "buttonColor": "#7985FF #373990"
+   "buttonColor": "#58586D #282735"
  }
