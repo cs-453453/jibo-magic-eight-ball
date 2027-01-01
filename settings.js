@@ -42,10 +42,10 @@ function read(directories) {
     return clean(null);
 }
 
-// The answer screen to build: 'die' (rising die), 'story' (the ball shakes, turns over and shows the answer) or null (plain text).
+// The answer screen to build: 'head' (Jibo's head is the ball), 'story' (the ball shakes, turns over and shows the answer) or null (plain text).
 function styleOf(values) {
     if (!values.animation) return null;
-    return values.story ? 'story' : 'die';
+    return values.story ? 'story' : 'head';
 }
 
 module.exports = { read, styleOf };

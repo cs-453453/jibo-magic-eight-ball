@@ -23,9 +23,9 @@
    ],
   "settings": [
     { "id": "animation", "type": "boolean", "label": "Animated answer screen", "default": true,
-      "description": "The answer floats up as a glowing triangle. Off shows the plain text screen." },
+      "description": "Jibo's head is the eight ball: its 8 turns away and the answer floats up in the window. Off shows the plain text screen." },
     { "id": "story", "type": "boolean", "label": "Story version", "default": false,
-      "description": "Needs the animated screen on. The eight ball shakes along with Jibo, turns over and the answer pops out of its window. Off: the answer rises out of dark blue." }
+      "description": "Needs the animated screen on. The eight ball shakes along with Jibo, turns over and the answer pops out of its window. Off: Jibo's whole head is the ball." }
   ],
    "buttonColor": "#7985FF #373990"
  }

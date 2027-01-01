@@ -13,10 +13,10 @@ function folderWith(content) {
     return dir;
 }
 
-test('a missing file gives the manifest defaults: animated die', () => {
+test('a missing file gives the manifest defaults: the head as the ball', () => {
     const values = settings.read([folderWith(null)]);
     assert.deepEqual(values, { animation: true, story: false });
-    assert.equal(settings.styleOf(values), 'die');
+    assert.equal(settings.styleOf(values), 'head');
 });
 
 test('the story switch picks the story, the animation switch the plain screen', () => {

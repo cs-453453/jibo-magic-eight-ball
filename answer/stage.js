@@ -1,15 +1,11 @@
 'use strict';
 
-// Runs one answer-screen style (answer/die.js or answer/story.js) inside the skill's view: mounts
+// Runs one answer-screen style (answer/head.js or answer/story.js) inside the skill's view: mounts
 // the scene's layer at the bottom of the view's stage, keeps the clock and the frame loop, and tells
 // the skill when to speak and when to offer the replay. Every timer ends in destroy().
 
-const STYLES = { die: './die', story: './story' };
-// The ball of the story style fills the screen down to y 640, so no question hint fits under it (D31).
-const HINT_UNDER = { die: true, story: false };
+const STYLES = { head: './head', story: './story' };
 const MAX_FRAME_ERRORS = 30;
-const RESET_MS = 500;
-const SETTLE_MS = 1000;
 const FONT = "'Proxima Nova Soft', sans-serif";
 
 class Stage {
@@ -27,7 +23,6 @@ class Stage {
         this.runAt = 0;
         this.replayStart = 0;
         this.resetAt = 0;
-        this.resetSwitched = false;
         this.backFrom = null;
         this.loop = null;
     }
@@ -79,8 +74,6 @@ class Stage {
         if (this.scene && this.scene.root.visible !== visible) this.scene.root.visible = visible;
     }
 
-    asksBelow() { return HINT_UNDER[this.deps.style] === true; }
-
     usable() { return this.ready && !this.failed && !this.destroyed; }
 
     // Still painting its textures: neither ready nor failed nor destroyed.
@@ -116,8 +109,7 @@ class Stage {
         }
     }
 
-    // After a replay choice: a scene with its own way back (backMs, back()) plays it from the last answer
-    // frame; otherwise the answer fades out and the question state fades back in.
+    // After a replay choice: the scene plays its way back (backMs, back()) from the last answer frame.
     reset() {
         // a failed stage has no scene left: the skill shows its plain screen and nothing is drawn here
         if (!this.scene || (this.mode !== 'run' && this.mode !== 'replay')) return;
@@ -125,7 +117,6 @@ class Stage {
         this.backFrom = { t: this.time(), u: this.replayStart ? now - this.replayStart : -1 };
         this.mode = 'reset';
         this.resetAt = now;
-        this.resetSwitched = false;
     }
 
     tick() {
@@ -153,7 +144,7 @@ class Stage {
             scene.idle(now - this.startedAt);
             return;
         }
-        if (this.mode === 'reset' && scene.backMs > 0) {
+        if (this.mode === 'reset') {
             const ms = now - this.resetAt;
             if (ms < scene.backMs) {
                 scene.back(ms, this.backFrom.t, this.backFrom.u);
@@ -163,30 +154,6 @@ class Stage {
             this.mode = 'idle';
             this.startedAt = now;
             scene.idle(0);
-            return;
-        }
-        if (this.mode === 'reset') {
-            const k = (now - this.resetAt) / RESET_MS;
-            if (k >= 0.5 && !this.resetSwitched) {
-                // The layer is invisible here: hand over to the question state and let the scene finish its
-                // blend (a scene settles within a second), so the old answer does not fade back in.
-                this.resetSwitched = true;
-                const clock = now - this.startedAt;
-                scene.idle(clock);
-                scene.idle(clock + SETTLE_MS);
-                this.startedAt -= SETTLE_MS;
-            }
-            if (k >= 1) {
-                this.mode = 'idle';
-                scene.root.alpha = 1;
-                scene.idle(now - this.startedAt);
-            } else if (k >= 0.5) {
-                scene.idle(now - this.startedAt);
-                scene.root.alpha = (k - 0.5) * 2;
-            } else {
-                scene.render(this.time(), this.replayStart ? now - this.replayStart : -1);
-                scene.root.alpha = 1 - k * 2;
-            }
             return;
         }
         const u = this.mode === 'replay' ? now - this.replayStart : -1;

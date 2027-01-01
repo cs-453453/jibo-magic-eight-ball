@@ -3,13 +3,14 @@
 export function fakes() {
   const made = [];
   class Point { constructor() { this.x = 0; this.y = 0; } set(x, y) { this.x = x; this.y = y === undefined ? x : y; } }
-  class Node { constructor() { this.position = new Point(); this.scale = new Point(); this.scale.set(1); this.anchor = new Point(); this.alpha = 1; this.visible = true; this.transform = {}; } destroy() { this.transform = null; } }
+  class Node { constructor() { this.position = new Point(); this.pivot = new Point(); this.scale = new Point(); this.scale.set(1); this.anchor = new Point(); this.alpha = 1; this.visible = true; this.transform = {}; } destroy() { this.transform = null; } }
   class Container extends Node {
     constructor() { super(); this.children = []; }
     addChild(c) { this.children.push(c); return c; }
     destroy(o) { super.destroy(); if (o && o.children) this.children.forEach(c => c.destroy(o)); this.children = []; }
   }
   class Sprite extends Node { constructor(t) { super(); this.texture = t; } }
+  class Graphics extends Container { beginFill() {} drawCircle() {} endFill() {} }
   class Texture {
     constructor(c) { this.canvas = c; this.destroyed = false; }
     destroy() { this.destroyed = true; }
@@ -20,7 +21,7 @@ export function fakes() {
     constructor(t, vx, vy) { super(); this.texture = t; this.vertices = new Float32Array(vx * vy * 2); this._glDatas = {}; }
     refresh() {}
   }
-  const PIXI = { Container, Sprite, Texture, SCALE_MODES: { LINEAR: 1 }, mesh: { Plane } };
+  const PIXI = { Container, Sprite, Graphics, Texture, SCALE_MODES: { LINEAR: 1 }, mesh: { Plane } };
   const noop = () => {};
   function context() {
     const state = { font: '10px x' };

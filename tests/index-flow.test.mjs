@@ -17,7 +17,7 @@ function makeWorld(over) {
 // What the screen shows: the labels, and the replay buttons when they are visible.
 function screenNow() {
     const c = world.components;
-    return { title: c.title.text, answer: c.answer.text, hint: c.hint.text, ask: c.ask.text,
+    return { title: c.title.text, answer: c.answer.text, hint: c.hint.text,
         buttons: c.yes.display.visible || c.no.display.visible, locked: c.yes.locked && c.no.locked };
 }
 const fakeJibo = {
@@ -56,9 +56,9 @@ class FakeBeSkill { constructor() { this.log = { warn() {}, info() {}, error() {
 function fakeScene(over) {
     const calls = [];
     return Object.assign({
-        calls, root: { visible: true, alpha: 1, parent: null }, speakAt: 3000, replayAt: 7000, replayMs: 600,
+        calls, root: { visible: true, alpha: 1, parent: null }, speakAt: 3000, replayAt: 7000, replayMs: 600, backMs: 1800,
         prepare: () => Promise.resolve(), setAnswer(text) { calls.push(['answer', text]); },
-        idle() {}, render(t, u) { calls.push(['render', t, u]); }, destroy() { calls.push(['destroy']); }
+        idle() {}, back() {}, render(t, u) { calls.push(['render', t, u]); }, destroy() { calls.push(['destroy']); }
     }, over);
 }
 
@@ -67,7 +67,7 @@ Module._load = function (request, parent, isMain) {
     if (request === 'jibo') return fakeJibo;
     if (request === '@be/be-framework') return { BeSkill: FakeBeSkill };
     if (request === './settings' && parent && /index\.js$/.test(parent.filename)) return { read: () => world.settings, styleOf: realSettings.styleOf };
-    if ((request === './die' || request === './story') && parent && /answer[\\/]stage\.js$/.test(parent.filename)) return { create: () => world.scene };
+    if ((request === './head' || request === './story') && parent && /answer[\\/]stage\.js$/.test(parent.filename)) return { create: () => world.scene };
     return originalLoad.apply(this, arguments);
 };
 global.PIXI = {};
@@ -105,7 +105,6 @@ test('the skill class keeps to Be\'s rules: open and close overridden, refresh a
 test('plain screen: the original flow, the answer label after the shake, buttons only at the replay', async () => {
     const skill = start({ animation: false });
     await advance(100);
-    assert.equal(world.components.ask.text, ' ');
     assert.equal(world.components.hint.text, 'Ask a yes-or-no question');
     assert.equal(world.components.yes.display.visible, false);
     await advance(1500 + 300 + 100);                   // prompt, then the heard turn
@@ -128,7 +127,6 @@ test('animated screen: the labels stay empty, the wiggle starts with the scene, 
     const scene = fakeScene();
     const skill = start({ animation: true, story: false }, { scene });
     await advance(100);
-    assert.equal(world.components.ask.text, 'Ask a yes-or-no question');
     await advance(1500 + 300);                        // the question is heard at about +1.9 s
     const heardAt = Date.now();
     assert.equal(world.components.answer.text, ' ');
@@ -155,35 +153,23 @@ test('animated screen: the labels stay empty, the wiggle starts with the scene, 
 test('plain screen: the question screen is drawn before the view opens, without the replay buttons', async () => {
     const skill = start({ animation: false });
     await advance(20);
-    assert.deepEqual(world.beforeOpen, { title: 'MAGIC EIGHT BALL', answer: '8', hint: 'Ask a yes-or-no question', ask: ' ',
+    assert.deepEqual(world.beforeOpen, { title: 'MAGIC EIGHT BALL', answer: '8', hint: 'Ask a yes-or-no question',
         buttons: false, locked: true });
     await finish(skill);
 });
 
-test('animated screen: nothing of the plain screen shows while the scene paints, then the question hint', async () => {
+test('animated screen: nothing of the plain screen shows while the scene paints, and no label after', async () => {
     let paint;
     const scene = fakeScene({ prepare: () => new Promise(resolve => { paint = resolve; }) });
     const skill = start({ animation: true, story: false }, { scene });
     await advance(20);
-    const empty = { title: ' ', answer: ' ', hint: ' ', ask: ' ', buttons: false, locked: true };
+    const empty = { title: ' ', answer: ' ', hint: ' ', buttons: false, locked: true };
     assert.deepEqual(world.beforeOpen, empty, 'before the view opens');
     await advance(300);
     assert.deepEqual(screenNow(), empty, 'while Jibo asks and the scene paints');
     paint();
     await advance(20);
-    assert.equal(screenNow().ask, 'Ask a yes-or-no question');
-    assert.equal(screenNow().title, ' ');
-    await finish(skill);
-});
-
-test('story screen: after painting, no label shows (no question hint fits under the ball)', async () => {
-    let paint;
-    const scene = fakeScene({ prepare: () => new Promise(resolve => { paint = resolve; }) });
-    const skill = start({ animation: true, story: true }, { scene });
-    await advance(100);
-    paint();
-    await advance(20);
-    assert.deepEqual(screenNow(), { title: ' ', answer: ' ', hint: ' ', ask: ' ', buttons: false, locked: true });
+    assert.deepEqual(screenNow(), empty, 'the 8 on the screen needs no hint');
     await finish(skill);
 });
 
@@ -193,7 +179,7 @@ test('animated screen on a view without PIXI: the plain question screen is drawn
     try {
         const skill = start({ animation: true });
         await advance(20);
-        assert.deepEqual(world.beforeOpen, { title: 'MAGIC EIGHT BALL', answer: '8', hint: 'Ask a yes-or-no question', ask: ' ',
+        assert.deepEqual(world.beforeOpen, { title: 'MAGIC EIGHT BALL', answer: '8', hint: 'Ask a yes-or-no question',
             buttons: false, locked: true });
         await finish(skill);
     } finally {

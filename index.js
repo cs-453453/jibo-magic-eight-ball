@@ -63,7 +63,7 @@ class EightBall extends BeSkill {
         const view = session.view = views.createView('View', {
             viewConfig: { type: 'View', id: 'eightball', category: 'gui', ignoreSwipeDown: true, transitionStageOnly: true },
             componentConfigs: [label('title', 640, 145, 42, '#aeb8ff'), label('answer', 640, 310, 65, '#ffffff'),
-                label('hint', 640, 438, 37, '#d2d7ff'), label('ask', 640, 640, 45, '#BBC6CA', true),
+                label('hint', 640, 438, 37, '#d2d7ff'),
                 label('again', 640, BUTTON_Y, 36, '#BBC6CA', true),
                 label('yes-caption', BUTTONS.yes.x, 640, 36, '#BBC6CA', true), label('no-caption', BUTTONS.no.x, 640, 36, '#BBC6CA', true),
                 button('yes'), button('no')]
@@ -159,12 +159,11 @@ class EightBall extends BeSkill {
         if (session.stage) session.stage.setVisible(stage === session.stage);
         session.shown = { answer: answer, hint: hint, replay: replay };
         const text = (id, value) => { view.getComponentById(id).text = value; };
-        // The animated screen draws the answer itself; the labels left are the question hint and the replay hint.
+        // The animated screen draws the 8 and the answer itself; the only label left is the replay hint.
         // While it paints, every label is empty and the buttons are hidden.
         text('title', plain ? 'MAGIC EIGHT BALL' : ' ');
         text('answer', plain ? answer : ' ');
         text('hint', plain ? hint : ' ');
-        text('ask', stage && stage.asksBelow() && !replay && session.phase === 'question' ? hint : ' ');
         text('again', stage && replay ? hint : ' ');
         text('yes-caption', replay ? BUTTONS.yes.caption : ' ');
         text('no-caption', replay ? BUTTONS.no.caption : ' ');

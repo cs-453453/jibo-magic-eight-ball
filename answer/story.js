@@ -174,39 +174,7 @@ function create(env) {
     const canvas = art.canvas;
 
     // ---------- painters (one per shape, so the look can be tuned on its own) ----------
-    function diag(g, cx, cy, r, c0, c1) {
-        const lg = g.createLinearGradient(cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.7);
-        lg.addColorStop(0, c0); lg.addColorStop(1, c1);
-        return lg;
-    }
-    function disk(g, cx, cy, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); }
-    // the single highlight of a round glossy shape: a thin arc inside the upper-left rim, 10 to 12 o'clock
-    function highlightArc(g, cx, cy, r, width, alpha) {
-        g.save();
-        g.lineCap = 'round'; g.lineWidth = width; g.strokeStyle = 'rgba(255,255,255,' + alpha + ')';
-        g.beginPath(); g.arc(cx, cy, r, deg(208), deg(263)); g.stroke();
-        g.restore();
-    }
-
-    // the white 8-disc on the ball's back
-    function paintDisc() {
-        const D = DISC_D, c = canvas(D + 4, D + 4), g = c.getContext('2d'), o = c.width / 2;
-        disk(g, o, o, D / 2, diag(g, o, o, D / 2, '#F5F5F4', '#CBC9C7'));
-        return c;
-    }
-    // the toy's 8, as on the menu icon: two equal loops with cut corners, drawn in a 190 px disc and scaled
-    function paintEight() {
-        const D = DISC_D, c = canvas(D, D), g = c.getContext('2d'), k = D / 190;
-        const loop = (y0, y1) => {
-            const x0 = 67, x1 = 123, q = 13;
-            g.moveTo(x0 + q, y0); g.lineTo(x1 - q, y0); g.lineTo(x1, y0 + q); g.lineTo(x1, y1 - q);
-            g.lineTo(x1 - q, y1); g.lineTo(x0 + q, y1); g.lineTo(x0, y1 - q); g.lineTo(x0, y0 + q); g.closePath();
-        };
-        g.scale(k, k);
-        g.strokeStyle = '#111114'; g.lineWidth = 11; g.lineJoin = 'miter';
-        g.beginPath(); loop(52, 95); loop(95, 138); g.stroke();
-        return c;
-    }
+    const diag = art.diag, disk = art.disk, highlightArc = art.highlightArc;
     function paintBall(g, o) { disk(g, o, o, BALL.r, diag(g, o, o, BALL.r, '#3E3E52', '#101018')); }
     // the ball's highlight, its own small sprite so the window turning past never covers it
     function paintShine(g, o) { highlightArc(g, o, o, SHINE.r, SHINE.w, 0.8); }
@@ -291,7 +259,7 @@ function create(env) {
         return c;
     }
     const PAINT = {
-        disc: paintDisc, eight: paintEight,
+        disc: () => art.buildDisc(DISC_D), eight: () => art.buildEight(DISC_D),
         body: () => ballCanvas(false), front: () => ballCanvas(true), shine: shineCanvas,
         window: () => single(paintWindow, 2 * WIN.rOut + 4),
         glass: () => single(paintGlass, 2 * WIN.rIn + 4),

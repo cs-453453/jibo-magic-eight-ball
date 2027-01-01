@@ -198,6 +198,41 @@ function buildHalo() {
     return c;
 }
 
+// ---------- the eight ball's flat shapes, in the style of Jibo's emoji ----------
+const deg = d => d * Math.PI / 180;
+function diag(g, cx, cy, r, c0, c1) {
+    const lg = g.createLinearGradient(cx - r * 0.7, cy - r * 0.7, cx + r * 0.7, cy + r * 0.7);
+    lg.addColorStop(0, c0); lg.addColorStop(1, c1);
+    return lg;
+}
+function disk(g, cx, cy, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); }
+// the single highlight of a round glossy shape: a thin arc inside the upper-left rim, 10 to 12 o'clock
+function highlightArc(g, cx, cy, r, width, alpha) {
+    g.save();
+    g.lineCap = 'round'; g.lineWidth = width; g.strokeStyle = 'rgba(255,255,255,' + alpha + ')';
+    g.beginPath(); g.arc(cx, cy, r, deg(208), deg(263)); g.stroke();
+    g.restore();
+}
+// the white disc of diameter d, without its 8
+function buildDisc(d) {
+    const c = canvas(d + 4, d + 4), g = c.getContext('2d'), o = c.width / 2;
+    disk(g, o, o, d / 2, diag(g, o, o, d / 2, '#F5F5F4', '#CBC9C7'));
+    return c;
+}
+// the toy's 8, as on the menu icon: two equal loops with cut corners, drawn in a 190 px disc and scaled
+function buildEight(d) {
+    const c = canvas(d, d), g = c.getContext('2d'), k = d / 190;
+    const loop = (y0, y1) => {
+        const x0 = 67, x1 = 123, q = 13;
+        g.moveTo(x0 + q, y0); g.lineTo(x1 - q, y0); g.lineTo(x1, y0 + q); g.lineTo(x1, y1 - q);
+        g.lineTo(x1 - q, y1); g.lineTo(x0 + q, y1); g.lineTo(x0, y1 - q); g.lineTo(x0, y0 + q); g.closePath();
+    };
+    g.scale(k, k);
+    g.strokeStyle = '#111114'; g.lineWidth = 11; g.lineJoin = 'miter';
+    g.beginPath(); loop(52, 95); loop(95, 138); g.stroke();
+    return c;
+}
+
 // ---------- text fit ----------
 const STOCK = [80, 60, 50, 45, 36];
 const PADX = 28, PADTOP = 56;
@@ -309,6 +344,7 @@ return {
     canvas: canvas, FACE_PAD: FACE_PAD, FACE_TW: FACE_TW, FACE_TH: FACE_TH,
     buildBg: buildBg, buildSpecks: buildSpecks, buildFace: buildFace, buildFaceDeep: buildFaceDeep,
     buildDye: buildDye, buildSlosh: buildSlosh, buildFacets: buildFacets, buildHalo: buildHalo,
+    diag: diag, disk: disk, highlightArc: highlightArc, buildDisc: buildDisc, buildEight: buildEight,
     fitText: fitText, buildText: buildText
 };
 };

@@ -1,13 +1,11 @@
 'use strict';
-// Answer style "die": while Jibo shakes the screen is dark dye; then one face of a 20-sided die floats
-// up, turns face-on in projected 3D, glows, and its answer goes from murky to crisp.
-// t = ms since the head shake began, u = ms since the replay was asked for (-1: not asked). The shake
-// takes 1.8 s, so the reveal runs on r = t - 1000. speakAt 3000: murky text up, sharp text arriving
-// (crisp by 3700). replayAt 7000: the hold has settled; the replay then lifts the face and shrinks it
-// to 0.82 over 600 ms of u. The hold is periodic (specks wrap once and bubbles twice per 10 s).
-// The turning face group is six 9x9-vertex PIXI.mesh.Plane objects moved by one perspective
-// projection; textures are painted once, soft ones at half size and shown at scale 2 (D20).
-// Switching between idle() and render() blends over 500 ms, so neither switch jumps.
+// The die in its ink, as seen through the ball's window (answer/head.js): dark dye sloshes, then one
+// face of a 20-sided die floats up, turns face-on in projected 3D, glows, and its answer goes from
+// murky to crisp. t = this screen's own clock in ms: the dye calms until 3000, the face rises from
+// RISE_AT, the text is readable from TEXT_AT and crisp by 3700. The hold is periodic (specks wrap once
+// and bubbles twice per 10 s). The turning face group is six 9x9-vertex PIXI.mesh.Plane objects moved
+// by one perspective projection; textures are painted once, soft ones at half size and shown at
+// scale 2 (D20).
 
 const ease = require('./ease');
 const layout = require('./layout');
@@ -16,32 +14,27 @@ const prog = ease.prog, lerp = ease.lerp;
 
 const H = 720;
 const LOOP = 10000;               // specks and bubbles wrap a whole number of times per LOOP
-const SHAKE_EXTRA = 1000;         // the reveal starts this long into the 1.8 s head shake
-const SPEAK_AT = 3000, REPLAY_AT = 7000;
-const HANDOVER_MS = 500;
-const TRI_W = layout.TRI_W, DIE_DY = layout.DIE_DY, REPLAY_MS = layout.REPLAY_MS;
-const ANSWER_Y = layout.ANSWER_Y, REPLAY_Y = layout.REPLAY_Y, REPLAY_SCALE = layout.REPLAY_SCALE;
+const REVEAL_AT = 1000;           // the reveal's own clock r starts here
+const RISE_AT = 1900, TEXT_AT = 3000;
+const TRI_W = layout.TRI_W, DIE_DY = layout.DIE_DY, ANSWER_Y = layout.ANSWER_Y;
+const CENTROID_Y = ANSWER_Y - DIE_DY;   // the middle of the resting face
 const CAM_D = 4 * TRI_W;          // camera distance: 4x the face width
 const VPX = 640, VPY = 360;       // vanishing point = screen centre
 const D2R = Math.PI / 180, TAU = Math.PI * 2;
 const HALF = 2;                   // soft textures are painted at 1/HALF size
 const GRID = 9;                   // vertices per side of each mesh plane
 
-const ALPHAS = ['dyeA', 'sloshA', 'haloA', 'facetA', 'deepA', 'faceA', 'softA', 'sharpA'];
-const DYE_POS = ['dyeX', 'dyeY', 'sloshX', 'sloshY', 'sloshSx'];
-const POSE = ['cy', 'scale', 'pitch', 'yaw', 'roll', 'haloS', 'softS', 'sharpS'];
-
 function wrap(x, m) { return ((x % m) + m) % m; }
 
-// Every number a frame needs, as a pure function of t and u.
-function frameState(t, u) {
+// Every number a frame needs, as a pure function of t.
+function frameState(t) {
     const lt = wrap(t, LOOP);
     const s = {};
     s.speckY = lt / LOOP * H;
     // the stir uses the raw t so it runs once, not every loop
     s.bubbleY = wrap(2 * lt / LOOP * H + H * ease.easeOutQuad(prog(t, 0, 3000)), H);
 
-    // the dye sloshes while Jibo shakes, calms by 3 s and fades out as the halo takes over
+    // the dye sloshes at first, calms by 3 s and fades out as the halo takes over
     const calm = ease.easeInOutSine(prog(t, 300, 3000));
     const dyeA = 1 - ease.easeInOutSine(prog(t, 2200, 3800));
     const sec = t / 1000;
@@ -54,17 +47,16 @@ function frameState(t, u) {
     s.sloshA = dyeA * lerp(1, 0.7, calm);
     s.sloshSx = 1 + 0.06 * Math.sin(sec * 5.1);
 
-    // the face group: rise, turn face-on (no overshoot), hold with a slow bob, then the replay lift
-    const r = t - SHAKE_EXTRA;
+    // the face group: rise, turn face-on (no overshoot), hold with a slow bob
+    const r = t - REVEAL_AT;
     const uY = ease.easeOutCubic(prog(r, 900, 2300));
-    const uRe = u < 0 ? 0 : ease.easeInOutCubic(prog(u, 0, REPLAY_MS));
     const idle = prog(r, 2800, 3400), ti = r - 2800, held = r > 2800;
-    s.cy = lerp(lerp(ANSWER_Y + 190, ANSWER_Y, uY), REPLAY_Y, uRe) + (held ? 4 * Math.sin(TAU * ti / 4200) * idle : 0);
-    s.scale = lerp(lerp(0.84, 1, uY), REPLAY_SCALE, uRe);
+    s.cy = lerp(ANSWER_Y + 190, ANSWER_Y, uY) + (held ? 4 * Math.sin(TAU * ti / 4200) * idle : 0);
+    s.scale = lerp(0.84, 1, uY);
     s.pitch = -60 * (1 - ease.easeOutSine(prog(r, 900, 2400))) * D2R;
     s.yaw = 10 * (1 - ease.easeOutSine(prog(r, 900, 2300))) * D2R;
     s.roll = (-8 * (1 - ease.easeOutQuart(prog(r, 900, 2500))) +
-        (held ? 0.35 * Math.sin(TAU * ti / 6100) * idle * (1 - uRe) : 0)) * D2R;
+        (held ? 0.35 * Math.sin(TAU * ti / 6100) * idle : 0)) * D2R;
     // tipped away from the light the face is darker
     const lit = 0.55 + 0.45 * Math.pow(Math.cos(s.pitch) * Math.cos(s.yaw), 4);
     const haloU = ease.easeOutCubic(prog(r, 1500, 2600));
@@ -78,24 +70,6 @@ function frameState(t, u) {
     const sharpU = ease.easeInOutSine(prog(r, 2000, 2700));
     s.sharpA = sharpU * lit;
     s.sharpS = lerp(1.04, 1, sharpU);
-    return s;
-}
-
-// The question state: the dye calm and slow, specks and bubbles drifting gently, no face.
-function idleState(ms) {
-    const s = {};
-    s.speckY = wrap(ms, 2 * LOOP) / (2 * LOOP) * H;
-    s.bubbleY = wrap(ms, 12000) / 12000 * H;
-    s.dyeX = 640 + 5 * Math.sin(TAU * ms / 9000);
-    s.dyeY = 380 + 3 * Math.sin(TAU * ms / 11000 + 0.8);
-    s.dyeA = 1;
-    s.sloshX = 625 - 16 * Math.sin(TAU * ms / 7000 + 2.1);
-    s.sloshY = 370 + 8 * Math.cos(TAU * ms / 8300 + 0.4);
-    s.sloshA = 0.9 + 0.1 * Math.sin(TAU * ms / 6400);
-    s.sloshSx = 1 + 0.03 * Math.sin(TAU * ms / 5200);
-    s.cy = ANSWER_Y; s.scale = 1; s.pitch = 0; s.yaw = 0; s.roll = 0;
-    s.haloS = 1; s.softS = 1; s.sharpS = 1;
-    s.haloA = 0; s.facetA = 0; s.deepA = 0; s.faceA = 0; s.softA = 0; s.sharpA = 0;
     return s;
 }
 
@@ -121,16 +95,6 @@ function project(s, x, y) {
     const out = [0, 0];
     groupMap(640, s.cy, s.scale, s.pitch, s.yaw, s.roll)(x, y, out, 0);
     return out;
-}
-
-// A hand-over frame: alphas and dye positions cross-fade; the face keeps the pose of whichever side
-// shows it.
-function mix(from, to, k, toIdle) {
-    const s = {};
-    Object.keys(to).forEach(key => { s[key] = to[key]; });
-    ALPHAS.concat(DYE_POS).forEach(key => { s[key] = lerp(from[key], to[key], k); });
-    if (toIdle) POSE.forEach(key => { s[key] = from[key]; });
-    return s;
 }
 
 function create(env) {
@@ -162,7 +126,10 @@ function create(env) {
         face: plane(FTW, FTH, 0), soft: plane(FTW, FTH, 0), sharp: plane(FTW, FTH, 0)
     };
     const ORDER = ['halo', 'facets', 'deep', 'face', 'soft', 'sharp'];
-    ORDER.forEach(k => root.addChild(P[k].mesh));
+    const face = new PIXI.Container();   // the face group, moved and faded as one by the window
+    face.pivot.set(640, CENTROID_Y);
+    root.addChild(face);
+    ORDER.forEach(k => face.addChild(P[k].mesh));
     const bubbles = [sprite(0), sprite(0)];
 
     function texture(c) {
@@ -254,37 +221,14 @@ function create(env) {
         placeLoop(bubbles, s.bubbleY);
     }
 
-    // ---------- idle / render hand-over ----------
-    let mode = 'render', shown = null, blend = null;
-    const phase = { speckY: 0, bubbleY: 0 };   // keeps specks and bubbles in place across a switch
-    function show(kind, clock, target) {
-        if (kind !== mode) {
-            if (shown) {
-                phase.speckY = shown.speckY - target.speckY;
-                phase.bubbleY = shown.bubbleY - target.bubbleY;
-                blend = { from: shown, start: clock };
-            }
-            mode = kind;
-        }
-        target.speckY = wrap(target.speckY + phase.speckY, H);
-        target.bubbleY = wrap(target.bubbleY + phase.bubbleY, H);
-        let s = target;
-        if (blend) {
-            const k = clock < blend.start ? 1 : ease.easeInOutSine(prog(clock, blend.start, blend.start + HANDOVER_MS));
-            if (k >= 1) blend = null;
-            else s = mix(blend.from, target, k, kind === 'idle');
-        }
-        apply(s);
-        shown = s;
-    }
-
-    function render(t, u) {
+    // at = {y, s, alpha}: where the face's middle sits in the window, its size and its fade
+    function render(t, at) {
         if (destroyed) return;
-        show('render', t, frameState(t, u == null ? -1 : u));
-    }
-    function idle(ms) {
-        if (destroyed) return;
-        show('idle', ms, idleState(ms));
+        face.position.set(640, at.y);
+        face.scale.set(at.s);
+        face.alpha = at.alpha;
+        face.visible = at.alpha > 0.001;
+        apply(frameState(t));
     }
 
     // Paints the answer's two text textures and frees the previous ones.
@@ -295,9 +239,6 @@ function create(env) {
         P.soft.mesh.texture = texture(fit ? art.buildText(fit, true) : art.canvas(2, 2));
         P.sharp.mesh.texture = texture(fit ? art.buildText(fit, false) : art.canvas(2, 2));
         old.forEach(free);
-        // a fading old face must not show the new words
-        if (blend) { blend.from.softA = 0; blend.from.sharpA = 0; }
-        if (mode === 'render') render(0, -1);
     }
 
     function destroy() {
@@ -318,14 +259,10 @@ function create(env) {
         try { if (root.transform) root.destroy({ children: true }); } catch (e) { /* the SDK may have destroyed the stage */ }
     }
 
-    return {
-        root: root, speakAt: SPEAK_AT, replayAt: REPLAY_AT, replayMs: REPLAY_MS,
-        prepare: prepare, setAnswer: setAnswer, idle: idle, render: render, destroy: destroy
-    };
+    return { root: root, prepare: prepare, setAnswer: setAnswer, render: render, destroy: destroy };
 }
 
 module.exports = {
-    create: create, frameState: frameState, idleState: idleState, project: project,
-    SPEAK_AT: SPEAK_AT, REPLAY_AT: REPLAY_AT, REPLAY_MS: REPLAY_MS,
-    ANSWER_Y: ANSWER_Y, REPLAY_Y: REPLAY_Y, REPLAY_SCALE: REPLAY_SCALE
+    create: create, frameState: frameState, project: project,
+    RISE_AT: RISE_AT, TEXT_AT: TEXT_AT, ANSWER_Y: ANSWER_Y
 };
