@@ -6,6 +6,9 @@ const game = require('./game');
 const settings = require('./settings');
 const Stage = require('./answer/stage').Stage;
 
+// For a prompt Jibo listens after: speak() is done when his voice is, while the gesture he adds to a
+// question may go on. By default it waits for that gesture too, which kept the microphone closed for seconds.
+const THEN_LISTEN = { dispatchComplete: 'TTS' };
 const WIGGLE = "<es name='shift_10' layers='Body'/>";
 const ANSWER_DELAY = 4000;
 // With an animated answer the text is readable before Jibo finishes speaking, so a shorter read time does.
@@ -219,7 +222,7 @@ class EightBall extends BeSkill {
 
     // Speaks the prompt and listens for the question; '' when nothing usable was heard or the round ended.
     askOnce(session, prompt) {
-        return this.speakIn(session, 'question', prompt).then(() => this.listen(session, 'question'));
+        return this.speakIn(session, 'question', prompt, THEN_LISTEN).then(() => this.listen(session, 'question'));
     }
 
     // Still no question after asking twice: clear the question hint, say goodbye and close (D29).
@@ -231,9 +234,9 @@ class EightBall extends BeSkill {
     }
 
     // Speaks while the session is still in `phase`; resolves at once otherwise.
-    speakIn(session, phase, text) {
+    speakIn(session, phase, text, options) {
         if (this.session !== session || session.phase !== phase) return Promise.resolve();
-        return jibo.embodied.speech.speak(text, {});
+        return jibo.embodied.speech.speak(text, options || {});
     }
 
     // A pause that close() can cut short: its timer is cleared with the session.
@@ -255,7 +258,7 @@ class EightBall extends BeSkill {
         this.render(session, session.answer, 'Try again?', true);
         clearTimeout(session.idleTimer);
         session.idleTimer = setTimeout(() => this.leave(session), REPLAY_IDLE_MS);
-        session.prompt = jibo.embodied.speech.speak('Want to try again?', {});
+        session.prompt = jibo.embodied.speech.speak('Want to try again?', THEN_LISTEN);
         return session.prompt.then(() => this.listenForReplay(session, false));
     }
 
@@ -265,7 +268,7 @@ class EightBall extends BeSkill {
             if (choice) return this.choose(session, choice);
             // Say what is expected once; after that only the buttons and the idle exit are left.
             if (repeated || this.session !== session || session.phase !== 'replay') return null;
-            session.prompt = jibo.embodied.speech.speak('Say yes or no, or tap a button.', {});
+            session.prompt = jibo.embodied.speech.speak('Say yes or no, or tap a button.', THEN_LISTEN);
             return session.prompt.then(() => this.listenForReplay(session, true));
         });
     }

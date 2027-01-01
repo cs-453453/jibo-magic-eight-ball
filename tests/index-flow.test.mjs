@@ -11,7 +11,7 @@ function component(id) {
     return { id, text: '', display: { visible: true, alpha: 1 }, locked: false, lockInput(value) { this.locked = value; } };
 }
 function makeWorld(over) {
-    const w = Object.assign({ speeches: [], turns: [], exited: 0, cleaned: 0, components: {}, scene: null, heard: ['will it rain'], replies: [] }, over);
+    const w = Object.assign({ speeches: [], turns: [], exited: 0, cleaned: 0, components: {}, scene: null, heard: ['will it rain'], replies: [], gesture: 0 }, over);
     return w;
 }
 // What the screen shows: the labels, and the replay buttons when they are visible.
@@ -34,10 +34,12 @@ const fakeJibo = {
         viewStackCleanup() { world.cleaned++; return Promise.resolve(); }
     } },
     embodied: { speech: {
-        speak(text) {
+        // The voice takes 1.5 s; world.gesture is how long the gesture goes on after it.
+        speak(text, options) {
             world.speeches.push({ text, at: Date.now() });
             if (world.hang === text) return new Promise(() => {});
-            return new Promise(resolve => setTimeout(resolve, text.indexOf('<es') === 0 ? 1400 : 1500));
+            return new Promise(resolve => setTimeout(resolve, text.indexOf('<es') === 0 ? 1400
+                : 1500 + (options.dispatchComplete === 'TTS' ? 0 : world.gesture)));
         },
         stop() { return Promise.resolve(); }
     } },
@@ -227,6 +229,20 @@ test('no question heard: Jibo asks once more by voice, without the replay button
     assert.match(texts()[2], /^<es name='shift_10'/, 'the question heard on the second try starts the round');
     assert.ok(!texts().includes('Okay, maybe another time.'));
     assert.equal(world.exited, 0);
+    await finish(skill);
+});
+
+test('every prompt with a reply: Jibo listens when his voice is done, not when his gesture is', async () => {
+    const skill = start({ animation: false }, { gesture: 3000, heard: ['', 'will it rain'], replies: ['maybe', 'no'] });
+    await advance(25000);
+    const prompts = ['What is your yes or no question?', 'I didn’t hear a question. What is your question?',
+        'Want to try again?', 'Say yes or no, or tap a button.'];
+    assert.equal(world.turns.length, prompts.length);
+    prompts.forEach((prompt, i) => {
+        const wait = world.turns[i].at - world.speeches.find(s => s.text === prompt).at;
+        assert.ok(wait >= 1500 && wait <= 1560, prompt + ' ' + wait + ' ms');
+    });
+    assert.equal(world.exited, 1);
     await finish(skill);
 });
 
